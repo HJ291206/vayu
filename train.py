@@ -85,6 +85,7 @@ def hgb(loss="absolute_error"):
 
 
 def main() -> None:
+    (ROOT / "results").mkdir(parents=True, exist_ok=True)
     df = load()
     last = df.time.max().normalize()
     test_start = last - pd.Timedelta(days=TEST_DAYS)
