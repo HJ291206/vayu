@@ -11,6 +11,7 @@ NAAQS_24H = 60.0   # India's national 24-hour standard for PM2.5 (ug/m3)
 
 
 def main() -> None:
+    (ROOT / "results").mkdir(parents=True, exist_ok=True)
     df = pd.read_csv(ROOT / "data/processed/hourly.csv.gz", parse_dates=["time"])
     df = df.sort_values(["city", "time"])
     last30 = df[df.time >= df.time.max() - pd.Timedelta(days=30)]
