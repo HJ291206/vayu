@@ -28,7 +28,8 @@ reduction in MAE against persistence.
 Other things the data says:
 
 - Delhi and Lucknow averaged 111 µg/m³ over the last 30 days. Every day of the last 30 was above the WHO
-  guideline in both cities, and ten of the twelve cities ran above India's 24-hour standard of 60.
+  guideline in both cities. All twelve cities averaged above the WHO guideline over the month, and seven
+  averaged above India's 24-hour standard of 60.
 - Within a city, PM2.5 falls with wind speed (r = -0.32), mixing-layer height (-0.25), temperature
   (-0.42) and rain (-0.25). Cold, still, shallow air is dirty air.
 - The daily cycle has two peaks: sunrise, while the boundary layer is still shallow, and after sunset
