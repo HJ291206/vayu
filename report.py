@@ -20,7 +20,7 @@ def uri(name):
 
 INK, MUTED, ACCENT, ACCENT2, GRID = "#0f172a", "#64748b", "#c2410c", "#0e7490", "#e2e8f0"
 plt.rcParams.update({
-    "figure.dpi": 150, "savefig.dpi": 150, "font.size": 9, "axes.edgecolor": GRID,
+    "figure.dpi": 110, "savefig.dpi": 110, "font.size": 9, "axes.edgecolor": GRID,
     "axes.labelcolor": MUTED, "xtick.color": MUTED, "ytick.color": MUTED,
     "axes.titlesize": 11, "axes.titleweight": "bold", "axes.titlecolor": INK,
     "figure.facecolor": "white", "axes.facecolor": "white", "axes.grid": True,
@@ -234,68 +234,77 @@ def main() -> None:
     html = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>How far ahead can you see the air?</title>
-<meta name="description" content="A 12-hour PM2.5 nowcast for 12 Indian cities, and an honest measure of when it stops being useful.">
+<title>How far ahead can you actually see the air?</title>
+<meta name="description" content="A PM2.5 forecast for twelve Indian cities, measured against the laziest prediction there is.">
 <style>{CSS}</style></head><body><div class="wrap">
 <header>
-  <div class="kicker">Data study · 12 Indian cities · winter 2026</div>
+  <div class="kicker">Air quality · twelve cities · winter 2026</div>
   <h1>How far ahead can you actually see the air?</h1>
-  <p class="lede">A gradient-boosted PM2.5 nowcast built on 92 days of hourly air-quality and weather data,
-  measured against the one baseline that matters: assuming the air stays exactly as it is.</p>
-  <div class="meta">Window {A['window_start'][:10]} to {A['window_end'][:10]} · {M['n_rows']:,} city-hours ·
-  held-out test period from {M['test_start']} · data: Open-Meteo (CAMS + ERA5)</div>
+  <p class="lede">I forecast PM2.5 for twelve Indian cities, hour by hour, then measured it against
+  the laziest prediction available: that tomorrow's air looks like today's. The forecast wins for
+  about a day.</p>
+  <div class="meta">13 September to 15 December 2026 · {M['n_rows']:,} city-hours · held-out test
+  from {M['test_start']} · data from Open-Meteo (CAMS and ERA5)</div>
 </header>
 
 <div class="stats">
   <div class="stat"><b>{s12['skill_vs_persistence']:+.0%}</b><span>less error than persistence at 12 hours</span></div>
-  <div class="stat"><b>{s24['skill_vs_persistence']:+.0%}</b><span>skill at 24 hours, i.e. none</span></div>
-  <div class="stat"><b>{delhi['mean']:.0f}</b><span>Delhi's mean PM2.5, last 30 days (µg/m³)</span></div>
-  <div class="stat"><b>{delhi['days_above_who']}/{delhi['days']}</b><span>days above the WHO guideline</span></div>
+  <div class="stat"><b>{s24['skill_vs_persistence']:+.0%}</b><span>at 24 hours, where the forecast runs out</span></div>
+  <div class="stat"><b>{delhi['mean']:.0f}</b><span>Delhi's mean PM2.5 over the last 30 days, µg/m³</span></div>
+  <div class="stat"><b>{delhi['days_above_who']}/{delhi['days']}</b><span>days Delhi spent above the WHO guideline</span></div>
 </div>
 
-<h2>The forecast horizon that works</h2>
-<p>The model predicts the <em>change</em> from the current reading rather than the reading itself, using the
-last two days of pollution, the weather that disperses or traps it, and the time of day. On the held-out
-test window it cuts error by 30 to 37 percent out to twelve hours.</p>
-<figure><img src="{uri('skill.png')}" alt="Model error against persistence by forecast horizon">
-<figcaption>Mean absolute error on the held-out period, by horizon. Beyond about 18 hours the two lines meet:
-a model adds nothing to "the air stays as it is".</figcaption></figure>
-<p>That crossing is the interesting part. Hourly air-quality forecasts are often presented as if they were
-weather forecasts, but PM2.5 at the surface is dominated by local emissions that nobody publishes in real
-time. After roughly a day, the atmosphere has forgotten what it was doing, and so has the model.</p>
+<h2>Where the forecast stops working</h2>
+<p>The model predicts how much the reading will change, not the reading itself. Its inputs are the last
+two days of pollution, the weather that disperses or traps it, and the time of day. Out to twelve hours
+it cuts error by 30 to 37 percent against persistence, the baseline that assumes the air holds still.</p>
+<figure><img src="{uri('skill.png')}" alt="Error against persistence by forecast horizon">
+<figcaption>Mean absolute error on the held-out period, by horizon. Beyond eighteen hours the two lines
+converge.</figcaption></figure>
+<p>Then the line flattens. At eighteen hours the edge is down to 27 percent. At twenty-four it is gone
+and the model is doing exactly what persistence does. That is not a tuning problem. Surface PM2.5 is set
+by local emissions nobody publishes in real time, and once the atmosphere has turned over for a day, the
+last observation stops saying much about the next one. An AQI for tomorrow carries about as much
+information as today's number.</p>
+<p>Persistence itself looks stronger at 24 hours than at 18, because a day is a full turn of the daily
+cycle: the same hour, one day on. The comparison is still fair, and it is still the thing to beat.</p>
 
 {table(["Horizon", "Model MAE", "Persistence MAE", "Skill"], skill_rows)}
 
 <h2>Where the air is worst</h2>
 <figure><img src="{uri('cities.png')}" alt="Mean PM2.5 by city over the last 30 days">
-<figcaption>Mean PM2.5 over the last 30 days. Every city except Bengaluru and Chennai cleared the WHO
-guideline on fewer than half its days; the Indo-Gangetic plain ran three to four times above it.</figcaption></figure>
+<figcaption>Mean PM2.5 over the last 30 days. Ten of the twelve cities ran above India's 24-hour
+standard of 60 µg/m³. The WHO guideline is 15.</figcaption></figure>
 {table(["City", "Mean", "95th pct", "Days &gt; WHO", "Dirtiest hour"], city_rows)}
 <figure><img src="{uri('series.png')}" alt="Twelve-city average daily PM2.5 over the window">
-<figcaption>Twelve-city average by day. The winter build-up is visible as a steady climb rather than as
-isolated spikes, which is why persistence is such a strong baseline this time of year.</figcaption></figure>
+<figcaption>Twelve-city average by day. The winter climb is a slope rather than a set of spikes, which
+is part of why persistence is so hard to beat in this window.</figcaption></figure>
 
-<h2>What moves it</h2>
+<h2>What actually moves it</h2>
 <div class="grid2">
 <figure><img src="{uri('drivers.png')}" alt="PM2.5 against wind speed and mixing-layer height">
 <figcaption>Binned means across all city-hours. Calm air and a shallow mixing layer hold pollution near
 the ground.</figcaption></figure>
 <figure><img src="{uri('importance.png')}" alt="Permutation importance of the 6-hour model">
-<figcaption>How much the 6-hour model's error grows when each input is shuffled.</figcaption></figure>
+<figcaption>How much the six-hour model's error grows when each input is shuffled.</figcaption></figure>
 </div>
-<p>Within a city, PM2.5 correlates with wind speed at {A['correlations']['wind_speed_10m']['within_city']:+.2f},
-with mixing-layer height at {A['correlations']['boundary_layer_height']['within_city']:+.2f}, and with
-temperature at {A['correlations']['temperature_2m']['within_city']:+.2f}: cold, still, shallow air is dirty
-air. Rain washes it out ({A['correlations']['precip_24h']['within_city']:+.2f}).</p>
+<p>Inside a single city the numbers line up the way a textbook would. PM2.5 falls with wind speed
+({A['correlations']['wind_speed_10m']['within_city']:+.2f}), with the depth of the mixing layer
+({A['correlations']['boundary_layer_height']['within_city']:+.2f}), with temperature
+({A['correlations']['temperature_2m']['within_city']:+.2f}), and with rain
+({A['correlations']['precip_24h']['within_city']:+.2f}). Cold, still, shallow air keeps whatever is
+emitted near the ground.</p>
+<p>The model leans hardest on the hour of day and the last reading, then on the city and the 24-hour
+average. That ordering is the problem in miniature: what the model knows best is what it just saw.</p>
 <figure><img src="{uri('diurnal.png')}" alt="Average PM2.5 by hour of day">
-<figcaption>A morning peak as the boundary layer is still shallow, and a second one after sunset when
-traffic returns and the layer collapses again.</figcaption></figure>
+<figcaption>Two peaks a day. One at sunrise while the boundary layer is still shallow, one after sunset
+when traffic returns and the layer collapses again.</figcaption></figure>
 
-<h2>How good is a 6-hour nowcast, city by city</h2>
+<h2>Six hours ahead, city by city</h2>
 <div class="grid2">
 <figure><img src="{uri('scatter.png')}" alt="Predicted against actual PM2.5 at 6 hours">
-<figcaption>Held-out hours, six-hour horizon. The model tracks the level well and under-predicts the
-extreme hours, which is where the errors live.</figcaption></figure>
+<figcaption>Held-out hours, six-hour horizon. The model tracks the level and under-predicts the worst
+hours, which is where the error lives.</figcaption></figure>
 <div>
 {table(["City", "Mean", "MAE", "Persistence", "Skill"], city_skill)}
 </div>
@@ -303,44 +312,44 @@ extreme hours, which is where the errors live.</figcaption></figure>
 
 <h2>Right now</h2>
 <figure><img src="{uri('nowcast.png')}" alt="Delhi 12-hour nowcast">
-<figcaption>Delhi's next twelve hours from the newest complete observation.</figcaption></figure>
+<figcaption>Delhi's next twelve hours, from the newest complete observation.</figcaption></figure>
 {table(["City", "Now", "+6 h", "+12 h"], now_rows)}
 
-<h2>Method</h2>
+<h2>How it works</h2>
 <ul>
   <li><b>Data.</b> Hourly PM2.5, PM10, NO₂, O₃, CO and SO₂ from Open-Meteo's air-quality API (CAMS
-  modelled fields) plus temperature, humidity, wind, pressure, cloud and mixing-layer height from its
-  weather API (ERA5/IFS). Twelve cities, 92 days, {M['n_rows']:,} city-hours, no missing PM2.5.</li>
+  modelled fields), plus temperature, humidity, wind, pressure, cloud and mixing-layer height from its
+  weather API (ERA5 and IFS). Twelve cities, 92 days, {M['n_rows']:,} city-hours, no missing PM2.5.</li>
   <li><b>Features.</b> Pollution lags at 1 to 48 hours, rolling means and variability, the PM2.5/PM10
-  ratio, gas lags, wind as vector components, 24-hour rainfall, mixing-layer height, time of day and
-  time of year, and the city itself.</li>
-  <li><b>Model.</b> Histogram gradient boosting on the <em>change</em> from the current reading, L1 loss,
-  chosen on a 14-day development window against level-target boosting, ridge and both losses.</li>
-  <li><b>Split.</b> Strictly by time: everything before the last 28 days for training, the following 14
-  days for model selection, the final 14 days as the held-out test reported here. No shuffling, no
-  target leakage: every feature is known at forecast time.</li>
-  <li><b>Baselines.</b> Persistence (the current reading, or the last 24-hour mean for the daily product)
-  and same-hour-yesterday.</li>
+  ratio, gas lags, wind as vector components, 24-hour rainfall, mixing-layer height, time of day, time
+  of year, and the city.</li>
+  <li><b>Model.</b> Histogram gradient boosting on the change from the current reading, L1 loss, picked
+  on a 14-day development window against level-target boosting, ridge, and both losses.</li>
+  <li><b>Split.</b> By time only. Everything before the last 28 days trains, the next 14 select the
+  model, the final 14 are held out and reported here. No shuffling, no leakage, every feature known at
+  forecast time.</li>
+  <li><b>Baselines.</b> Persistence (the current reading, or the last 24-hour mean for the daily
+  product) and same-hour-yesterday.</li>
 </ul>
 
-<h2>What this is not</h2>
-<div class="note">The air-quality inputs are modelled gridded fields, not ground monitors, so this measures
-how well the atmosphere's own state can be extrapolated, not how well a station reading can be. The window
-is one winter, so the model has not seen a monsoon. There is no emissions inventory, no fire count and no
-station calibration in the pipeline. Treat the numbers as an honest baseline for what a local model can do
-with free data, not as a health advisory.</div>
+<h2>What this cannot tell you</h2>
+<div class="note">The air-quality inputs are modelled gridded fields, not ground monitors, so this
+measures how well the atmosphere's own state can be extrapolated, not how well a station reading can.
+The window is one winter, so the model has never seen a monsoon. There is no emissions inventory, no
+fire count and no station calibration in the pipeline. Read it as a baseline for what a local model can
+do with free data, not as a health advisory.</div>
 
-<h2>Reproduce it</h2>
+<h2>Running it</h2>
 <pre>pip install -r requirements.txt
-python src/fetch_data.py      # 12 cities, 92 days, Open-Meteo
-python src/build_dataset.py   # features
-python src/train.py           # train, select, evaluate, nowcast
-python src/analytics.py       # descriptive statistics
-python src/report.py          # charts and this page</pre>
+python fetch_data.py      # 12 cities, 92 days, Open-Meteo
+python build_dataset.py   # features
+python train.py           # train, select, evaluate, nowcast
+python analytics.py       # city rankings and driver statistics
+python report.py          # charts and this page</pre>
 
 <footer>
-Built by <a href="https://github.com/HJ291206">Harshil Jauhi</a> with Python, pandas, scikit-learn and
-matplotlib. Code and data: <a href="https://github.com/HJ291206/vayu">github.com/HJ291206/vayu</a>.
+Built by <a href="https://github.com/HJ291206">Harshil Jauhari</a> with Python, pandas, scikit-learn and
+matplotlib. Code: <a href="https://github.com/HJ291206/vayu">github.com/HJ291206/vayu</a>.
 Air-quality and weather data by <a href="https://open-meteo.com/">Open-Meteo</a> (CAMS, ERA5), CC-BY-4.0.
 </footer>
 </div></body></html>"""
