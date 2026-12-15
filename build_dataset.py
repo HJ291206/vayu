@@ -73,6 +73,7 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def main() -> None:
+    (ROOT / "data/processed").mkdir(parents=True, exist_ok=True)
     frames = [add_features(load_city(c)) for c in CITIES]
     df = pd.concat(frames, ignore_index=True)
     df.to_csv(ROOT / "data/processed/hourly.csv.gz", index=False, compression="gzip")
